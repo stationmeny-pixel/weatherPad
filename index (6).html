@@ -1,0 +1,773 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ボード">
+<title>iPad ボード</title>
+<style>
+:root{--bg:#000;--card:#14171c;--fg:#f2f4f7;--sub:#8c95a3;--line:#262b33}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"Hiragino Sans",sans-serif}
+body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+main{height:100%;display:grid;gap:12px;grid-template-columns:1.15fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"clock weather" "disaster news" "battery news"}
+section{background:var(--card);border-radius:18px;padding:16px 20px;overflow:auto;min-height:0}
+h2{font-size:14px;color:var(--sub);font-weight:600;display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+h2 span{font-weight:400;font-size:12px}
+#clock{grid-area:clock;display:flex;flex-direction:column;justify-content:center;align-items:center}
+#time{font-size:min(11vw,19vh);font-weight:200;font-variant-numeric:tabular-nums;line-height:1}
+#date{font-size:22px;color:var(--sub);margin-top:8px}
+#weather{grid-area:weather}#disaster{grid-area:disaster}#news{grid-area:news}#battery{grid-area:battery}
+.now{display:flex;align-items:center;gap:18px}
+.now b{font-size:64px;font-weight:300}
+.now i{font-style:normal;font-size:56px}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;text-align:center;font-size:15px}
+.days>div{border-top:1px solid var(--line);padding-top:8px}
+li{list-style:none;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.45}
+#news li{font-size:18px}
+time{color:var(--sub);font-size:12px;margin-right:8px}
+.tag{display:inline-block;border-radius:6px;padding:4px 10px;margin:0 6px 6px 0;font-weight:700;font-size:15px}
+.l2{background:#f2d600;color:#000}.l3{background:#d7261e}.l4{background:#8b1fa9}.l5{background:#000;border:2px solid #fff}
+.err{color:#ff9f43;font-size:13px;padding:4px 0}
+#level{font-weight:600}#bnote{color:var(--sub)}
+.note{color:var(--sub);font-size:13px;line-height:1.5}
+footer{position:fixed;right:18px;bottom:16px;display:flex;gap:8px}
+button,select{font:inherit;font-size:14px;background:#2a303a;color:var(--fg);border:0;border-radius:10px;padding:8px 14px}
+dialog{margin:auto;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:18px;padding:24px;width:min(420px,90vw)}
+dialog label{display:block;margin-bottom:14px}dialog select{width:100%;margin-top:6px}
+
+body{background:transparent}
+html{background:#0b1330}
+:root{--sub:rgba(255,255,255,.72);--line:rgba(255,255,255,.14)}
+#bg,#fx,#shade{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#bg{z-index:-3;transition:background 1.5s}
+#fx{z-index:-2}
+#shade{z-index:-1;background:#000;opacity:.08}
+body.night #shade{opacity:.38}
+#fx{width:100%;height:100%}
+main{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "weather news" "disaster news"}
+section{background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(10,15,35,.30));border:1px solid rgba(255,255,255,.18);border-radius:26px;-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);box-shadow:0 8px 30px rgba(0,0,0,.22)}
+header{grid-area:head;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:rgba(10,15,35,.34);border:1px solid rgba(255,255,255,.18);border-radius:40px;padding:10px 18px;font-size:14px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#clock{text-align:left}
+.chips{justify-content:flex-end}
+#time,#date{text-shadow:0 1px 8px rgba(0,0,0,.35)}
+#time{font-size:min(9vw,13vh);font-weight:300}
+#date{font-size:17px;margin-top:2px;color:var(--fg)}
+button,select{background:rgba(255,255,255,.18)}
+option{color:#000}
+dialog{background:rgba(16,20,34,.94);max-height:88vh;overflow:auto}
+dialog::backdrop{background:transparent}
+.color{display:grid;grid-template-columns:1fr 52px 52px;gap:8px;align-items:center;margin-bottom:8px;font-size:14px}
+input[type=color]{width:52px;height:34px;border:0;background:none}
+.btns{display:flex;justify-content:space-between;margin-top:14px}
+@media (orientation:portrait){
+ main{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1.4fr);grid-template-areas:"head" "weather" "disaster" "news"}
+ #time{font-size:13vw}
+}
+.chips{align-items:center}
+#batt{text-align:center;min-width:80px}
+#batt svg{width:68px;height:68px;display:block;margin:0 auto}
+#level{font-size:18px;line-height:1.1}#bnote{font-size:10px}
+#fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+body.wet main{height:calc(100% - 44px)}
+[hidden]{display:none!important}
+#sec{font-size:.32em;margin-left:.2em;opacity:.75;font-variant-numeric:tabular-nums}
+#time,#sec{font-weight:800}#sec{opacity:.9}#date{font-weight:700}
+body.snowing main{height:calc(100% - 96px);row-gap:22px}
+body.snowing{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#weather{cursor:pointer;display:flex;flex-direction:column}
+#weather h2{align-items:center;margin-bottom:4px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{font-size:12px;padding:4px 10px;background:transparent;color:var(--sub)}
+.tabs button.on{background:rgba(255,255,255,.26);color:#fff;font-weight:700}
+#weather .now b{font-size:48px}#weather .now i{font-size:40px}
+.hours{display:flex;gap:4px;overflow-x:auto;margin-top:10px;padding-bottom:6px;text-align:center;font-size:14px}
+.hours>div{flex:0 0 58px;line-height:1.7}
+.week div{display:grid;grid-template-columns:5em 2em 1fr 6em;gap:8px;padding:3px 0;border-top:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<div id="bg"></div><canvas id="fx"></canvas><canvas id="fg"></canvas><div id="shade"></div>
+<main>
+ <header>
+  <div id="clock"><div id="time"><span id="hm">--:--</span><span id="sec"></span></div><div id="date"></div></div>
+  <div class="chips">
+   <div id="batt">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+     <circle cx="50" cy="52" r="40" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/>
+     <circle id="arc" cx="50" cy="52" r="40" fill="none" stroke="#30d158" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 52)" visibility="hidden"/>
+     <rect x="38" y="36" width="24" height="33" rx="4" fill="none" stroke="#fff" stroke-width="4"/>
+     <path d="M46 63h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+     <path id="bolt" d="M54 0 42 15h7l-3 11 13-16h-7z" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1" visibility="hidden"/>
+    </svg>
+    <div id="level">--%</div><div id="bnote"></div>
+   </div>
+   <button class="chip" id="open">⚙️ 設定</button>
+  </div>
+ </header>
+ <section id="weather"><h2><b id="wplace">天気</b><span class="tabs"><button data-v="hour">1時間ごと</button><button data-v="three">3日間</button><button data-v="week">1週間</button></span><span id="wstamp"></span></h2><div id="wbody">読み込み中…</div></section>
+ <section id="disaster">
+  <h2>災害情報<span id="dstamp"></span></h2><div id="warn">読み込み中…</div>
+  <div id="tsunami"></div><ul id="quake"></ul>
+ </section>
+ <section id="news"><h2>ニュース(NHK)<span id="nstamp"></span></h2><div id="nerr"></div><ul id="nlist"></ul></section>
+</main>
+<dialog id="dlg">
+ <label>都道府県<select id="pref"></select></label>
+ <label>警報を表示する地域<select id="area"></select></label>
+ <label>背景の天気<select id="preview"></select></label>
+ <h2>背景の色(上・下)</h2>
+ <div id="colors"></div>
+ <div class="btns"><button id="reset">色を元に戻す</button><button id="close">閉じる</button></div>
+</dialog>
+<script>
+// [名前, 気象庁の予報区コード, 緯度, 経度]
+const P=[["北海道(札幌)","016000",43.06,141.35],["北海道(旭川)","012000",43.77,142.37],["北海道(函館)","017000",41.77,140.73],["北海道(釧路)","014100",42.98,144.38],["青森","020000",40.82,140.74],["岩手","030000",39.70,141.15],["宮城","040000",38.27,140.87],["秋田","050000",39.72,140.10],["山形","060000",38.24,140.36],["福島","070000",37.75,140.47],["茨城","080000",36.34,140.45],["栃木","090000",36.57,139.88],["群馬","100000",36.39,139.06],["埼玉","110000",35.86,139.65],["千葉","120000",35.61,140.12],["東京","130000",35.69,139.69],["神奈川","140000",35.45,139.64],["新潟","150000",37.90,139.02],["富山","160000",36.70,137.21],["石川","170000",36.59,136.63],["福井","180000",36.07,136.22],["山梨","190000",35.66,138.57],["長野","200000",36.65,138.18],["岐阜","210000",35.39,136.72],["静岡","220000",34.98,138.38],["愛知","230000",35.18,136.91],["三重","240000",34.73,136.51],["滋賀","250000",35.00,135.87],["京都","260000",35.02,135.76],["大阪","270000",34.69,135.52],["兵庫","280000",34.69,135.18],["奈良","290000",34.69,135.83],["和歌山","300000",34.23,135.17],["鳥取","310000",35.50,134.24],["島根","320000",35.47,133.05],["岡山","330000",34.66,133.93],["広島","340000",34.40,132.46],["山口","350000",34.19,131.47],["徳島","360000",34.07,134.56],["香川","370000",34.34,134.04],["愛媛","380000",33.84,132.77],["高知","390000",33.56,133.53],["福岡","400000",33.61,130.42],["佐賀","410000",33.25,130.30],["長崎","420000",32.74,129.87],["熊本","430000",32.79,130.74],["大分","440000",33.24,131.61],["宮崎","450000",31.91,131.42],["鹿児島","460100",31.56,130.56],["沖縄本島","471000",26.21,127.68]];
+const W={"02":["暴風雪警報",3],"03":["大雨警報",3],"04":["洪水警報",3],"05":["暴風警報",3],"06":["大雪警報",3],"07":["波浪警報",3],"08":["高潮警報",3],"09":["土砂災害警報",3],"10":["大雨注意報",2],"12":["大雪注意報",2],"13":["風雪注意報",2],"14":["雷注意報",2],"15":["強風注意報",2],"16":["波浪注意報",2],"17":["融雪注意報",2],"18":["洪水注意報",2],"19":["高潮注意報",2],"20":["濃霧注意報",2],"21":["乾燥注意報",2],"22":["なだれ注意報",2],"23":["低温注意報",2],"24":["霜注意報",2],"25":["着氷注意報",2],"26":["着雪注意報",2],"29":["土砂災害注意報",2],"32":["暴風雪特別警報",5],"33":["大雨特別警報",5],"35":["暴風特別警報",5],"36":["大雪特別警報",5],"37":["波浪特別警報",5],"38":["高潮特別警報",5],"39":["土砂災害特別警報",5],"43":["大雨危険警報",4],"48":["高潮危険警報",4],"49":["土砂災害危険警報",4]};
+
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const hm=d=>d.toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tokyo"});
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let pref=P.find(p=>p[1]===store.get("pref"))||P.find(p=>p[1]==="130000");
+let area=store.get("area")||"";
+
+async function getJSON(url){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{const r=await fetch(url,{signal:c.signal,cache:"no-store"});if(!r.ok)throw new Error(r.status);return await r.json()}
+  finally{clearTimeout(t)}
+}
+
+function tick(){
+  const n=new Date();
+  $("hm").textContent=hm(n);$("sec").textContent=String(n.getSeconds()).padStart(2,"0");
+  $("date").textContent=n.toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"long",timeZone:"Asia/Tokyo"});
+}
+
+function sky(c){
+  if(c===0)return["☀️","快晴"];if(c===1)return["🌤️","晴れ"];if(c===2)return["⛅️","晴れ時々くもり"];if(c===3)return["☁️","くもり"];
+  if(c<=48)return["🌫️","霧"];if(c<=55)return["🌦️","霧雨"];if(c<=57)return["🌨️","みぞれ"];if(c===65||c===82)return["🌧️","大雨"];
+  if(c===66||c===67)return["🌨️","みぞれ"];if(c<=65)return["🌧️","雨"];if(c===75||c===86)return["❄️","大雪"];
+  if(c<=77)return["🌨️","雪"];if(c<=82)return["🌧️","にわか雨"];if(c<=86)return["🌨️","にわか雪"];return["⛈️","雷雨"];
+}
+// 背景: [名前, 上の色, 下の色]
+const SCENES={sunny:["快晴","#0a5cc2","#8fd0f7"],clear:["晴れ(昼)","#1e6fd0","#7cc4f0"],partly:["晴れ時々くもり","#3473b8","#9cc3e0"],night:["晴れ(夜)","#070b24","#2b3272"],dawn:["朝焼け","#3b4a86","#f4a988"],dusk:["夕焼け","#2d2a5e","#f0783f"],wind:["風が強い","#3a7fae","#a8d2dc"],cloud:["くもり","#4a5a72","#8d9bae"],fog:["霧","#6b7580","#a9b0b6"],drizzle:["霧雨","#41546e","#8496a8"],rain:["雨","#15233f","#3f5f80"],heavy:["大雨","#0b1428","#2a405c"],sleet:["みぞれ","#2c3c58","#718ba6"],snow:["雪","#566c96","#aebfda"],blizzard:["吹雪","#66758f","#c3cfe0"],thunder:["雷雨","#120d2b","#46376b"]};
+const isRain=k=>["drizzle","rain","heavy","sleet","thunder"].includes(k),isSnow=k=>k==="snow"||k==="blizzard";
+let live={scene:new Date().getHours()>=6&&new Date().getHours()<17?"clear":"night",night:false},preview=store.get("mode")||"",shown="";
+let custom={};try{custom=JSON.parse(store.get("colors"))||{}}catch{}
+function sceneOf(c,day,wind=0,edge=""){
+  if(c>=95)return"thunder";
+  if(c===75||c===86)return"blizzard";if((c>=71&&c<=77)||c===85)return"snow";
+  if(c===56||c===57||c===66||c===67)return"sleet";if(c===65||c===82)return"heavy";
+  if(c>=61)return"rain";if(c>=51)return"drizzle";if(c>=45)return"fog";
+  if(edge&&c<=2)return edge;if(wind>=10)return"wind";if(c===3)return"cloud";
+  if(!day)return"night";return c===0?"sunny":c===1?"clear":"partly";
+}
+const colorsOf=k=>custom[k]||SCENES[k].slice(1);
+function paint(){
+  const k=preview||live.scene,night=preview?k==="night":live.night;
+  const [a,b]=colorsOf(k);
+  $("bg").style.background=`linear-gradient(170deg,${a},${b})`;
+  document.body.classList.toggle("night",night&&!["night","dawn","dusk"].includes(k));
+  document.body.classList.toggle("wet",isRain(k));
+  document.body.classList.toggle("snowing",isSnow(k));
+  if(!isSnow(k))held=null;
+  if(shown!==k+night){shown=k+night;build(k,night)}
+}
+
+// ---- 天気の描画 ----
+const cv=$("fx"),cx=cv.getContext("2d"),fv=$("fg"),fc=fv.getContext("2d");
+let surfaces=[],ground=null;
+let sc={k:"",clouds:[],drops:[],stars:[],splash:[]},vw=0,vh=0,bolt=null,nextBolt=3;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+// ノイズを重ねて雲の形を作る(上は明るく、下は影)
+function cloudSprite(light,shade,flat){
+  const w=384,h=192,c=document.createElement("canvas");c.width=w;c.height=h;
+  const g=c.getContext("2d"),img=g.createImageData(w,h),seed=Math.random()*999;
+  const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7+seed)*43758.5453;return n-Math.floor(n)};
+  const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,q=y-j,u=f*f*(3-2*f),v=q*q*(3-2*q);
+    return(hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v};
+  const fbm=(x,y)=>{let s=0,a=.5;for(let o=0;o<5;o++){s+=a*noise(x,y);x*=2.1;y*=2.1;a*=.5}return s};
+  const dens=(x,y)=>{const dx=(x/w-.5)*2,dy=(y/h-.5)*2,fall=Math.max(0,1-dx*dx-dy*dy*(dy>0?1.8:1));
+    return Math.max(0,Math.min(1,(fbm(x/62,y/48)*1.7+fall*(flat?.5:1)-1.05)*1.8))*Math.min(1,fall*3)};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const d=dens(x,y),p=(y*w+x)*4;
+    if(!d)continue;
+    const lit=Math.max(0,Math.min(1,.65+(d-dens(x-6,y-14))*.9-(y/h-.45)*.8));
+    for(let n=0;n<3;n++)img.data[p+n]=shade[n]+(light[n]-shade[n])*lit;
+    img.data[p+3]=d*245;
+  }
+  g.putImageData(img,0,0);return c;
+}
+function build(k,night){
+  const dim=night&&k!=="night"?.55:1,col=a=>a.map(v=>v*dim);
+  const look={clear:[[255,255,255],[170,190,215],4,.85],night:[[95,105,145],[30,35,65],3,.5],sunny:[[255,255,255],[180,205,230],0,0],partly:[[255,255,255],[150,170,200],9,.92],dawn:[[255,210,190],[130,95,140],7,.85],dusk:[[255,180,130],[95,60,110],8,.9],wind:[[248,250,255],[140,165,190],8,.85],drizzle:[[185,195,210],[90,105,125],14,.9],heavy:[[95,108,130],[20,28,45],20,1],sleet:[[160,172,190],[60,75,98],16,.95],blizzard:[[235,240,248],[130,145,170],18,.95],cloud:[[232,236,242],[105,118,138],16,.95],fog:[[225,228,232],[170,176,184],12,.8],rain:[[130,142,162],[38,48,68],16,.95],snow:[[240,244,250],[135,150,180],12,.85],thunder:[[100,90,130],[18,14,32],18,1]}[k];
+  const [light,shade,n,alpha]=look;
+  const sprites=(n?[0,1,2,3]:[]).map(()=>cloudSprite(col(light),col(shade),k==="fog"));
+  const many=n>=10;
+  sc={k,night,
+    clouds:Array.from({length:n},(_,i)=>({img:sprites[i%4],x:rnd(0,1),y:k==="fog"?rnd(.1,1):many?rnd(-.08,.45)*(i%3?1:.3):rnd(-.02,.5),s:rnd(.45,k==="fog"?1.1:.85),v:k==="wind"||k==="blizzard"?rnd(.03,.07):rnd(.002,.008),a:alpha*rnd(.7,1)})),
+    stars:k==="night"?Array.from({length:220},()=>({x:rnd(0,1),y:Math.pow(Math.random(),1.4),r:rnd(.3,1.5),p:rnd(0,6),f:rnd(.4,1.6)})):[],
+    drops:isRain(k)?Array.from({length:{drizzle:260,rain:420,heavy:800,sleet:260,thunder:520}[k]},()=>({x:rnd(0,1.3),y:rnd(0,1),z:k==="drizzle"?rnd(.08,.4):k==="heavy"?rnd(.4,1):rnd(.25,1)})):[],
+    flakes:isSnow(k)||k==="sleet"?Array.from({length:{snow:340,blizzard:750,sleet:120}[k]},()=>({x:rnd(0,1),y:rnd(0,1),z:Math.pow(Math.random(),2)*.9+.1,p:rnd(0,6)})):[],
+    leaves:k==="wind"?Array.from({length:28},()=>({x:rnd(0,1),y:rnd(.1,1),p:rnd(0,6),r:rnd(4,9),c:["#d9822b","#b5533c","#c9a227","#7d9b4a"][Math.floor(rnd(0,4))]})):[],
+    splash:[]};
+  bolt=null;nextBolt=performance.now()/1000+rnd(2,5);
+  draw(performance.now()/1000,0);
+}
+function glow(x,y,r,stops){
+  const g=cx.createRadialGradient(x,y,0,x,y,r);
+  stops.forEach(([o,c])=>g.addColorStop(o,c));cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2);
+}
+function makeBolt(){
+  const lines=[];
+  const grow=(x,y,len,w)=>{const pts=[[x,y]];for(let i=0;i<len;i++){x+=rnd(-28,28);y+=rnd(14,36);pts.push([x,y]);if(w>1&&Math.random()<.16)grow(x,y,len/3,w*.45)}lines.push({pts,w})};
+  grow(rnd(.15,.85)*vw,0,18,3);return lines;
+}
+function draw(t,dt){
+  const k=sc.k;cx.clearRect(0,0,vw,vh);
+  if(["sunny","clear","partly","wind","dawn","dusk"].includes(k)){
+    const low=k==="dawn"||k==="dusk",x=vw*.56,y=low?vh*.8:vh*.09,m=Math.max(vw,vh);
+    if(low)glow(x,y,m*.8,[[0,"rgba(255,190,110,.75)"],[.3,"rgba(255,130,80,.3)"],[1,"rgba(255,100,80,0)"]]);
+    glow(x,y,m*.75,[[0,"rgba(255,246,214,.75)"],[.08,"rgba(255,226,150,.38)"],[.4,"rgba(255,210,130,.09)"],[1,"rgba(255,200,120,0)"]]);
+    cx.save();cx.translate(x,y);cx.rotate(t*.02);cx.fillStyle="rgba(255,240,200,.05)";
+    for(let i=0;i<12;i++){cx.rotate(Math.PI/6);cx.beginPath();cx.moveTo(0,0);cx.lineTo(m*.7,-m*(i%2?.018:.04));cx.lineTo(m*.7,m*(i%2?.018:.04));cx.fill()}
+    cx.restore();
+    glow(x,y,46,[[0,"#fff"],[.6,"#fff6cf"],[1,"rgba(255,230,150,0)"]]);
+    [[.7,.28,34],[.56,.43,16],[.4,.6,54]].forEach(([a,b,r])=>glow(vw*a,vh*b,r,[[0,"rgba(255,255,255,.02)"],[.85,"rgba(190,220,255,.10)"],[1,"rgba(190,220,255,0)"]]));
+  }
+  if(k==="night"){
+    for(const s of sc.stars){cx.globalAlpha=.55+.45*Math.sin(t*s.f+s.p);cx.fillStyle="#fff";cx.beginPath();cx.arc(s.x*vw,s.y*vh,s.r,0,7);cx.fill()}
+    cx.globalAlpha=1;
+    const x=vw*.56,y=vh*.09,r=Math.min(vw,vh)*.045;
+    glow(x,y,r*7,[[0,"rgba(200,215,255,.45)"],[1,"rgba(200,215,255,0)"]]);
+    glow(x,y,r,[[0,"#fffdf0"],[.85,"#e6e4d4"],[1,"rgba(230,228,212,0)"]]);
+    [[-.3,-.2,.25],[.25,.15,.18],[-.05,.4,.14]].forEach(([a,b,c])=>glow(x+a*r,y+b*r,c*r,[[0,"rgba(120,120,110,.3)"],[1,"rgba(120,120,110,0)"]]));
+  }
+  for(const c of sc.clouds){
+    c.x+=c.v*dt;
+    const w=Math.max(vw,vh)*c.s,h=w/2;
+    if(c.x*vw-w/2>vw)c.x=-w/2/vw;
+    cx.globalAlpha=c.a;cx.drawImage(c.img,c.x*vw-w/2,c.y*vh-h/2,w,h);
+  }
+  cx.globalAlpha=1;
+  if(k==="fog"){const g=cx.createLinearGradient(0,0,0,vh);g.addColorStop(0,"rgba(215,220,226,.1)");g.addColorStop(1,"rgba(215,220,226,.55)");cx.fillStyle=g;cx.fillRect(0,0,vw,vh)}
+  if(k==="thunder"){
+    if(t>nextBolt&&!still){bolt={at:t,lines:makeBolt()};nextBolt=t+rnd(4,11)}
+    const age=bolt?t-bolt.at:9;
+    if(age<.45){
+      const a=age<.08?1:age<.16?.2:age<.24?.8:(.45-age)*2;
+      cx.fillStyle=`rgba(200,205,255,${a*.28})`;cx.fillRect(0,0,vw,vh);
+      cx.strokeStyle=`rgba(255,255,255,${a})`;cx.shadowColor="#a9b4ff";cx.shadowBlur=18;
+      for(const l of bolt.lines){cx.lineWidth=l.w;cx.beginPath();l.pts.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()}
+      cx.shadowBlur=0;
+    }
+  }
+  if(isRain(k)){
+    cx.lineCap="round";
+    for(const d of sc.drops){
+      d.y+=dt*(.7+d.z*1.1);d.x-=dt*.1*d.z;
+      const hit=d.z>.55&&dt&&surfaceAt(d.x*vw,(d.y-dt*(.7+d.z*1.1))*vh,d.y*vh);
+      if(hit!==false&&hit!==0){splash(d.x*vw,hit);d.y=rnd(-.15,0);d.x=rnd(0,1.2)}
+      else if(d.y>1){splash(d.x*vw,vh-3);d.y=rnd(-.15,0);d.x=rnd(0,1.2)}
+      const x=d.x*vw,y=d.y*vh,len=10+d.z*28;
+      cx.strokeStyle=`rgba(200,220,255,${.12+d.z*.38})`;cx.lineWidth=d.z*1.6;
+      cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+len*.12,y-len);cx.stroke();
+    }
+    const g=cx.createLinearGradient(0,vh*.65,0,vh);g.addColorStop(0,"rgba(150,175,210,0)");g.addColorStop(1,"rgba(150,175,210,.22)");cx.fillStyle=g;cx.fillRect(0,vh*.65,vw,vh*.35);
+  }
+  fc.clearRect(0,0,vw,vh);
+  if(isRain(k))drawSplash(dt);
+  if(isSnow(k))drawSnow(dt);
+  const gale=k==="blizzard"?.22:0;
+  for(const d of sc.flakes){
+    const py=d.y*vh;
+    d.y+=dt*(.03+d.z*.09)*(gale?2.2:1);d.x+=dt*(Math.sin(t*.8+d.p)*.015+gale*(.4+d.z));
+    if(d.x>1.03)d.x=-.03;
+    if(dt&&d.z>.35&&isSnow(k)&&Math.random()<.6&&deposit(d.x*vw,py,d.y*vh,d.z)){d.y=-.03;d.x=rnd(0,1)}
+    if(d.y>1.03){d.y=-.03;d.x=rnd(0,1)}
+    const r=1+d.z*d.z*6;
+    glow(d.x*vw,d.y*vh,r*1.6,[[0,"rgba(255,255,255,.95)"],[d.z>.6?.3:.6,"rgba(255,255,255,.7)"],[1,"rgba(255,255,255,0)"]]);
+  }
+  for(const f of sc.leaves){
+    f.x+=dt*(.18+f.r*.015);f.y+=dt*Math.sin(t*2+f.p)*.08;
+    if(f.x>1.05){f.x=-.05;f.y=rnd(.1,1)}
+    cx.fillStyle=f.c;cx.beginPath();cx.ellipse(f.x*vw,f.y*vh,f.r,f.r*.45,t*3+f.p,0,7);cx.fill();
+  }
+}
+function resize(){
+  const r=Math.min(devicePixelRatio||1,1.5);vw=innerWidth;vh=innerHeight;
+  cv.width=vw*r;cv.height=vh*r;cx.setTransform(r,0,0,r,0,0);
+  fv.width=vw*r;fv.height=vh*r;fc.setTransform(r,0,0,r,0,0);measure();ground=null;
+  if(sc.k)draw(performance.now()/1000,0);
+}
+// ---- 当たり判定・積雪・雪だるま ----
+function measure(){
+  surfaces=[...document.querySelectorAll("section,.chip")].filter(e=>e.offsetWidth).map(e=>{
+    const r=e.getBoundingClientRect(),old=surfaces.find(o=>o.e===e),n=Math.ceil(r.width/6);
+    return{e,x:r.left,y:r.top,w:r.width,rad:Math.min(26,r.height/2),seed:old?old.seed:Math.random()*9,pile:old&&old.pile.length===n?old.pile:new Array(n).fill(0)};
+  });
+}
+function surfaceAt(x,from,to){
+  for(const f of surfaces)if(x>f.x+8&&x<f.x+f.w-8&&from<=f.y&&to>=f.y)return f.y;
+  return false;
+}
+function splash(x,y){
+  if(sc.splash.length>240)return;
+  for(let i=0;i<3;i++)sc.splash.push({x,y:y-1,vx:rnd(-70,70),vy:rnd(-190,-70),a:0,floor:y});
+}
+function drawSplash(dt){
+  fc.strokeStyle="rgba(215,232,255,.85)";fc.lineWidth=1.6;fc.lineCap="round";
+  sc.splash=sc.splash.filter(p=>{
+    p.a+=dt;p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    fc.beginPath();fc.moveTo(p.x,p.y);fc.lineTo(p.x-p.vx*.018,p.y-p.vy*.018);fc.stroke();
+    return p.a<.45&&p.y<=p.floor;
+  });
+}
+// 場所ごとに積もれる高さを変えて、でこぼこを作る。端は丸く薄くする
+function capOf(f,i){
+  const edge=Math.min(1,Math.sqrt(Math.min(i+.5,f.pile.length-i-.5)/7));
+  return (15+4*Math.sin(i*.23+f.seed)+2.5*Math.sin(i*.71+f.seed*2))*edge;
+}
+function addSnow(f,i,v){
+  for(let j=-2;j<=2;j++){const n=i+j;if(n<0||n>=f.pile.length)continue;
+    f.pile[n]=Math.min(capOf(f,n),f.pile[n]+v*(1-Math.abs(j)/3));}
+}
+function addGround(i,v){
+  for(let j=-3;j<=3;j++){const n=i+j;if(n>=0&&n<ground.length)ground[n]=Math.min(78+8*Math.sin(n*.09),ground[n]+v*(1-Math.abs(j)/4))}
+}
+// x の周りの雪をすくい取り、取れた量を返す
+function scoop(x,half){
+  let got=0;
+  for(let i=Math.max(0,Math.floor((x-half)/6));i<=Math.min(ground.length-1,Math.floor((x+half)/6));i++){
+    const take=Math.max(0,ground[i]-4)*.8;ground[i]-=take;got+=take*6;
+  }
+  return got;
+}
+// 急な段差はくずれてなだらかになる
+function relax(a,max){
+  for(let n=0;n<a.length/4;n++){
+    const i=Math.floor(Math.random()*(a.length-1)),d=a[i]-a[i+1];
+    if(Math.abs(d)>max){const m=(Math.abs(d)-max)/2*Math.sign(d);a[i]-=m;a[i+1]+=m}
+  }
+}
+function deposit(x,from,to,z){
+  if(!ground)return false;
+  for(const f of surfaces)if(x>f.x&&x<f.x+f.w){
+    const i=Math.min(f.pile.length-1,Math.floor((x-f.x)/f.w*f.pile.length)),top=f.y-f.pile[i];
+    if(from<=top&&to>=top){addSnow(f,i,.5+z);return true}
+  }
+  if(to>=groundY(x)){addGround(Math.floor(x/6),.3+z*.6);return true}
+  return false;
+}
+const groundY=x=>vh-(ground?ground[Math.max(0,Math.min(ground.length-1,Math.floor(x/6)))]:0);
+// カードの角の丸みに沿わせる
+function baseY(f,x){
+  const d=Math.min(x-f.x,f.x+f.w-x),R=f.rad;
+  return f.y+(d<R?R-Math.sqrt(Math.max(0,R*R-(R-d)*(R-d))):0);
+}
+function curve(g,pts){
+  for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(pts[i][0],pts[i][1],(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);
+  g.lineTo(...pts[pts.length-1]);
+}
+function sparkle(g,x,y,t,p){
+  const a=Math.max(0,Math.sin(t*1.7+p));if(a<.8)return;
+  g.fillStyle=`rgba(255,255,255,${(a-.8)*5})`;g.fillRect(x-2.5,y-.5,5,1);g.fillRect(x-.5,y-2.5,1,5);
+}
+let clumps=[],shards=[];
+// 雪だるま(重なっている雪玉)をまとめて取り出す
+function stackOf(ball){
+  const set=[ball];
+  for(let i=0;i<set.length;i++){const p=px(set[i]);
+    for(const o of balls){const q=px(o);if(!set.includes(o)&&Math.abs(q.x-p.x)<Math.max(p.r,q.r)*.8&&Math.abs(q.y-p.y)<(p.r+q.r)*1.05)set.push(o)}}
+  return set;
+}
+function smash(set){
+  const add=(type,x,y,r,power=1)=>shards.push({type,x,y,r,vx:rnd(-260,260)*power,vy:rnd(-420,-60)*power,rot:rnd(0,6),vr:rnd(-9,9),age:0});
+  for(const b of set){
+    const{x,y,r}=px(b);
+    for(let i=0;i<r*.7;i++)add("snow",x+rnd(-r,r)*.7,y+rnd(-r,r)*.7,rnd(2,r*.3));
+    for(let i=0;i<r;i++)add("dust",x+rnd(-r,r)*.8,y+rnd(-r,r)*.8,rnd(1,3),.7);
+    shards.push({type:"puff",x,y,r,age:0});
+  }
+  if(set.length>1){
+    const p=set.map(px).sort((a,c)=>a.y-c.y),head=p[0],body=p[p.length-1];
+    add("carrot",head.x,head.y,head.r);
+    for(const d of [-1,1]){add("stick",body.x+d*body.r,body.y,body.r);add("eye",head.x+d*head.r*.3,head.y,head.r*.1)}
+  }
+  balls=balls.filter(b=>!set.includes(b));saveBalls();
+}
+function drawShards(dt){
+  shards=shards.filter(p=>{
+    p.age+=dt;
+    if(p.type==="puff"){
+      const a=1-p.age/.5;if(a<=0)return false;
+      fc.fillStyle=`rgba(245,249,255,${a*.55})`;fc.beginPath();fc.arc(p.x,p.y,p.r*(1+p.age*2.6),0,7);fc.fill();return true;
+    }
+    const floor=groundY(p.x)-2;
+    if(p.y<floor){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt}
+    else{p.y=floor;if(p.type==="snow"){addGround(Math.floor(p.x/6),p.r*.25);return false}if(p.type==="dust")return false}
+    if(p.age>2.5)return false;
+    fc.save();fc.globalAlpha=Math.min(1,(2.5-p.age)*2);fc.translate(p.x,p.y);fc.rotate(p.rot);
+    if(p.type==="stick"){fc.strokeStyle="#6b4a2f";fc.lineWidth=Math.max(2,p.r*.09);fc.lineCap="round";fc.beginPath();fc.moveTo(-p.r*.5,0);fc.lineTo(p.r*.5,0);fc.moveTo(p.r*.15,0);fc.lineTo(p.r*.35,-p.r*.3);fc.stroke()}
+    else if(p.type==="carrot"){fc.fillStyle="#f5871f";fc.beginPath();fc.moveTo(0,-p.r*.12);fc.lineTo(p.r*.8,0);fc.lineTo(0,p.r*.12);fc.fill()}
+    else{
+      fc.fillStyle=p.type==="eye"?"#222":"#f4f8ff";fc.shadowColor="rgba(40,70,130,.45)";fc.shadowBlur=3;
+      fc.beginPath();
+      if(p.type==="snow")for(let i=0;i<6;i++){const a=i*1.047,d=p.r*(i%2?.7:1.1);fc.lineTo(Math.cos(a)*d,Math.sin(a)*d)}
+      else fc.arc(0,0,p.r,0,7);
+      fc.fill();
+    }
+    fc.restore();return true;
+  });
+}
+function drawSnow(dt){
+  const t=performance.now()/1000;
+  if(!ground)ground=Array.from({length:Math.ceil(vw/6)+1},(_,i)=>34+Math.sin(i/13)*7+Math.sin(i/5)*2.5);
+  if(dt){
+    for(let n=0;n<3;n++)addGround(Math.floor(Math.random()*ground.length),.25);
+    relax(ground,2.2);
+  }
+  // 奥と手前の2層の雪原
+  for(const [lift,top,bottom] of [[.3,"#c3d3ee","#9fb4da"],[0,"#ffffff","#cbd9f0"]]){
+    const pts=ground.map((h,i)=>[i*6,vh-h-Math.min(14,h*lift)]);
+    const g=cx.createLinearGradient(0,vh-90,0,vh);g.addColorStop(0,top);g.addColorStop(1,bottom);
+    cx.fillStyle=g;cx.beginPath();cx.moveTo(0,vh);cx.lineTo(...pts[0]);curve(cx,pts);cx.lineTo(vw,vh);cx.fill();
+  }
+  for(let i=0;i<40;i++){const x=(i*197.3)%vw;sparkle(cx,x,groundY(x)+6+(i*37)%24,t,i*2.3)}
+  for(const f of surfaces){
+    if(dt){
+      if(Math.random()<f.w/1100)addSnow(f,Math.floor(Math.random()*f.pile.length),.7);
+      relax(f.pile,1.6);
+      // 端の雪がたまに落ちる
+      const i=Math.random()<.5?2:f.pile.length-3;
+      if(f.pile[i]>capOf(f,i)*.95&&Math.random()<.004){clumps.push({x:f.x+(i+.5)*f.w/f.pile.length,y:f.y,v:0,r:rnd(3,6)});f.pile[i]*=.35}
+    }
+    const step=f.w/f.pile.length,top=[],low=[];
+    f.pile.forEach((h,i)=>{
+      const x=f.x+(i+.5)*step,b=baseY(f,x),lip=Math.min(1,h/10);
+      top.push([x,b-h]);
+      low.push([x,b+lip*(2+1.8*Math.sin(i*.9+f.seed)+1.2*Math.sin(i*.37)) ]);
+    });
+    if(Math.max(...f.pile)<1)continue;
+    low.reverse();
+    const g=fc.createLinearGradient(0,f.y-18,0,f.y+6);
+    g.addColorStop(0,"#fff");g.addColorStop(.6,"#eef4ff");g.addColorStop(1,"#bccbe8");
+    fc.fillStyle=g;fc.shadowColor="rgba(20,40,80,.35)";fc.shadowBlur=5;fc.shadowOffsetY=3;
+    fc.beginPath();fc.moveTo(...top[0]);curve(fc,top);fc.lineTo(...low[0]);curve(fc,low);fc.closePath();fc.fill();
+    fc.shadowColor="transparent";fc.shadowBlur=fc.shadowOffsetY=0;
+    for(let i=5;i<f.pile.length;i+=11)if(f.pile[i]>6)sparkle(fc,top[i][0],top[i][1]+4,t,i+f.seed);
+  }
+  fc.fillStyle="#f4f8ff";
+  clumps=clumps.filter(c=>{c.v+=600*dt;c.y+=c.v*dt;fc.beginPath();fc.arc(c.x,c.y,c.r,0,7);fc.fill();
+    if(c.y<groundY(c.x))return true;addGround(Math.floor(c.x/6),c.r);return false});
+  drawBalls();
+  drawShards(dt);
+}
+let balls=[];try{balls=JSON.parse(store.get("snowman"))||[]}catch{}
+balls.forEach(b=>b.r=Math.min(b.r,.085));
+let held=null,lastTap={t:0};
+const saveBalls=()=>store.set("snowman",JSON.stringify(balls));
+// 雪玉は x,y,r を画面サイズに対する割合で保存する
+const px=b=>({x:b.x*vw,y:b.y*vh,r:b.r*Math.min(vw,vh)});
+function settle(){
+  const done=[];
+  for(const b of [...balls].sort((a,c)=>c.y-a.y)){
+    if(b!==held?.b){
+      const p=px(b);let y=groundY(p.x)-p.r*.85;
+      for(const o of done){const q=px(o);if(Math.abs(q.x-p.x)<q.r*.8&&q.y>p.y)y=Math.min(y,q.y-(q.r+p.r)*.82)}
+      b.y=y/vh;done.push(b);
+    }
+  }
+}
+function drawBalls(){
+  settle();
+  const g2=fc,sorted=[...balls].sort((a,c)=>c.y-a.y);
+  for(const b of sorted){
+    const{x,y,r}=px(b),g=g2.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
+    g.addColorStop(0,"#fff");g.addColorStop(.6,"#edf3fd");g.addColorStop(1,"#aec0e2");
+    g2.fillStyle=g;g2.shadowColor="rgba(20,40,80,.35)";g2.shadowBlur=8;g2.shadowOffsetY=3;
+    g2.beginPath();g2.arc(x,y,r,0,7);g2.fill();g2.shadowColor="transparent";g2.shadowBlur=g2.shadowOffsetY=0;
+    g2.fillStyle="rgba(160,180,220,.35)";
+    for(let i=1;i<r/2.5;i++){const a=i*2.4,d=r*.85*Math.sqrt((i*.618)%1);g2.beginPath();g2.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,1.2,0,7);g2.fill()}
+  }
+  // 雪玉を2段に重ねると顔と手がつく
+  for(const b of sorted){
+    const p=px(b),{x,y,r}=p;
+    const under=balls.filter(o=>o!==b).map(px).find(q=>q.y>y+r*.5&&Math.abs(q.x-x)<q.r);
+    const above=balls.some(o=>{const q=px(o);return o!==b&&q.y<y-r*.5&&Math.abs(q.x-x)<r});
+    if(!under||above||b===held?.b)continue;
+    g2.strokeStyle="#6b4a2f";g2.lineWidth=Math.max(2,under.r*.09);g2.lineCap="round";
+    for(const d of [-1,1]){g2.beginPath();g2.moveTo(under.x+d*under.r*.85,under.y);g2.lineTo(under.x+d*under.r*1.7,under.y-under.r*.6);
+      g2.moveTo(under.x+d*under.r*1.4,under.y-under.r*.39);g2.lineTo(under.x+d*under.r*1.5,under.y-under.r*.8);g2.stroke()}
+    g2.fillStyle="#222";
+    for(const d of [-1,1]){g2.beginPath();g2.arc(x+d*r*.32,y-r*.2,r*.1,0,7);g2.fill()}
+    for(let i=-2;i<=2;i++){g2.beginPath();g2.arc(x+i*r*.16,y+r*.42-i*i*r*.035,r*.055,0,7);g2.fill()}
+    g2.fillStyle="#f5871f";g2.beginPath();g2.moveTo(x,y-r*.02);g2.lineTo(x+r*.75,y+r*.12);g2.lineTo(x,y+r*.18);g2.fill();
+  }
+}
+// ---- 指の操作:ボタンなしで、雪の画面のまま遊べる ----
+const redraw=()=>draw(performance.now()/1000,0);
+function target(e,x,y){
+  if(!isSnow(sc.k)||$("dlg").open||e.target.closest?.("button,dialog,select"))return null;
+  const ball=[...balls].sort((a,c)=>a.y-c.y).find(b=>{const p=px(b);return Math.hypot(p.x-x,p.y-y)<Math.max(p.r,24)});
+  if(ball)return{ball};
+  const onPile=surfaces.some(f=>x>f.x&&x<f.x+f.w&&y>f.y-24&&y<f.y+8);
+  if(onPile)return{brush:true};
+  if(!e.target.closest?.("section,.chip,#batt")&&y>groundY(x)-50)return{roll:true};
+  return null;
+}
+function brush(x,y){
+  for(const f of surfaces)if(y>f.y-30&&y<f.y+14)f.pile.forEach((h,i)=>{
+    const bx=f.x+(i+.5)*f.w/f.pile.length;
+    if(h>2&&Math.abs(bx-x)<22){if(Math.random()<.4)clumps.push({x:bx,y:f.y-h/2,v:rnd(-60,40),r:rnd(2,5)});f.pile[i]=0}
+  });
+}
+addEventListener("pointerdown",e=>{
+  const x=e.clientX,y=e.clientY,hit=target(e,x,y),min=Math.min(vw,vh);
+  if(!hit)return;
+  if(hit.ball){
+    // 雪玉をすばやく2回タップすると消える
+    if(e.timeStamp-lastTap.t<400&&stackOf(hit.ball).includes(lastTap.b)){
+      const set=stackOf(hit.ball);lastTap={t:0};held=null;
+      if(still){balls=balls.filter(b=>!set.includes(b));saveBalls()}else smash(set);
+      redraw();return;
+    }
+    lastTap={b:hit.ball,t:e.timeStamp};held={b:hit.ball,x,y};
+  }else if(hit.brush){held={brush:true};brush(x,y)}
+  else if(balls.length<20){scoop(x,18);const n={x:x/vw,y:(groundY(x)-8)/vh,r:14/min};balls.push(n);held={b:n,roll:true,x,y}}
+});
+addEventListener("pointermove",e=>{
+  if(!held)return;
+  const b=held.b,min=Math.min(vw,vh),x=e.clientX,y=e.clientY;
+  if(held.brush){brush(x,y);return}
+  b.x=x/vw;
+  if(held.roll&&y>groundY(x)-90){ // 地面を転がすと大きくなる
+    // 通った所の雪を取り込んだ分だけ大きくなる
+    const from=Math.min(x,held.x),to=Math.max(x,held.x);
+    const got=to>from?scoop((from+to)/2,(to-from)/2+b.r*min*.5):0;
+    const r=Math.min(.085*min,Math.sqrt((b.r*min)**2+Math.min((to-from)*9,got*.7)));
+    b.r=r/min;b.y=(groundY(x)-r*.85)/vh;
+  }else{held.roll=false;b.y=Math.min(y,groundY(x))/vh}
+  held.x=x;held.y=y;if(still)redraw();
+});
+const release=()=>{if(!held)return;held=null;settle();saveBalls();redraw()};
+addEventListener("pointerup",release);addEventListener("pointercancel",release);
+// 雪を触っている間は画面がスクロールしないようにする
+addEventListener("touchstart",e=>{const p=e.touches[0];if(target(e,p.clientX,p.clientY))e.preventDefault()},{passive:false});
+addEventListener("touchmove",e=>{if(held)e.preventDefault()},{passive:false});
+addEventListener("resize",resize);resize();setInterval(measure,1000);
+let last=0;
+function loop(ms){
+  requestAnimationFrame(loop);
+  if(still||ms-last<32)return; // 約30fpsに抑えて発熱と電池消費を減らす
+  const dt=Math.min(.1,(ms-last)/1000);last=ms;
+  if(sc.k)draw(ms/1000,dt);
+}
+requestAnimationFrame(loop);
+function colorRows(){
+  $("colors").replaceChildren(...Object.entries(SCENES).map(([k,v])=>{
+    const row=el("div",null,"color");row.append(el("span",v[0]));
+    colorsOf(k).forEach((c,i)=>{
+      const x=el("input");x.type="color";x.value=c;x.setAttribute("aria-label",v[0]+(i?" 下の色":" 上の色"));
+      x.oninput=()=>{const n=[...colorsOf(k)];n[i]=x.value;custom[k]=n;store.set("colors",JSON.stringify(custom));preview=k;paint()};
+      row.append(x);
+    });
+    return row;
+  }));
+}
+const VIEWS={hour:"1時間ごと",three:"3日間",week:"1週間"};
+let view=VIEWS[store.get("wview")]?store.get("wview"):"three",wdata=null;
+const temp=Math.round;
+function renderWeather(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  if(!wdata)return;
+  const d=wdata,c=d.current,y=d.daily;
+  const [icon,name]=sky(c.weather_code);
+  const now=el("div",null,"now");
+  now.append(el("i",icon),el("b",temp(c.temperature_2m)+"°"),el("div",`${name} / 湿度 ${c.relative_humidity_2m}%`));
+  const date=t=>new Date(t+"T00:00:00+09:00").toLocaleDateString("ja-JP",{day:"numeric",weekday:"short",timeZone:"Asia/Tokyo"});
+  let body;
+  if(view==="hour"){
+    body=el("div",null,"hours");
+    const h=d.hourly,from=Math.max(0,h.time.findIndex(t=>t.slice(0,13)>=c.time.slice(0,13)));
+    for(let i=from;i<Math.min(h.time.length,from+24);i++){
+      const x=el("div");
+      x.append(el("div",Number(h.time[i].slice(11,13))+"時"),el("div",sky(h.weather_code[i])[0]),el("div",temp(h.temperature_2m[i])+"°"),el("div",(h.precipitation_probability[i]??"-")+"%","note"));
+      body.append(x);
+    }
+  }else if(view==="three"){
+    body=el("div",null,"days");
+    for(let i=0;i<3&&i<y.time.length;i++){
+      const x=el("div");
+      x.append(el("div",["今日","明日","明後日"][i]+" "+sky(y.weather_code[i])[0]),el("div",`${temp(y.temperature_2m_max[i])}° / ${temp(y.temperature_2m_min[i])}°`),el("div",`降水 ${y.precipitation_probability_max[i]??"-"}%`,"note"));
+      body.append(x);
+    }
+  }else{
+    body=el("div",null,"week");
+    y.time.forEach((t,i)=>{
+      const x=el("div");
+      x.append(el("span",i?date(t):"今日"),el("span",sky(y.weather_code[i])[0]),el("span",`${temp(y.temperature_2m_max[i])}° / ${temp(y.temperature_2m_min[i])}°`),el("span",`降水 ${y.precipitation_probability_max[i]??"-"}%`,"note"));
+      body.append(x);
+    });
+  }
+  $("wbody").replaceChildren(now,body);
+}
+function setView(v){view=v;store.set("wview",v);renderWeather()}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=e=>{e.stopPropagation();setView(b.dataset.v)});
+$("weather").onclick=()=>{const k=Object.keys(VIEWS);setView(k[(k.indexOf(view)+1)%k.length])};
+// 日の出・日の入りの前後40分は朝焼け・夕焼け(晴れのとき)
+function updateSky(){
+  if(!wdata)return;
+  const c=wdata.current,y=wdata.daily,at=t=>Date.parse(t+"+09:00"),now=Date.now();
+  const today=new Date(now).toLocaleDateString("sv-SE",{timeZone:"Asia/Tokyo"});
+  const i=y.sunrise.findIndex(t=>t.startsWith(today));
+  let day=!!c.is_day,edge="";
+  if(i>=0){
+    const up=at(y.sunrise[i]),down=at(y.sunset[i]),near=t=>Math.abs(now-t)<40*60e3;
+    day=now>=up&&now<down;edge=near(up)?"dawn":near(down)?"dusk":"";
+  }
+  live={scene:sceneOf(c.weather_code,day,c.wind_speed_10m,edge),night:!day};paint();
+}
+setInterval(updateSky,60e3);
+async function weather(){
+  const p=pref;$("wplace").textContent="天気 "+p[0];
+  try{
+    const d=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${p[2]}&longitude=${p[3]}&current=temperature_2m,relative_humidity_2m,weather_code,is_day,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=7`);
+    if(p!==pref)return;
+    wdata=d;updateSky();
+    renderWeather();$("wstamp").textContent=hm(new Date())+" 更新";
+  }catch{$("wstamp").textContent="取得失敗(自動で再試行)"}
+}
+
+const stamps={};
+async function warnings(){
+  const p=pref,a=area;
+  try{
+    const d=await getJSON(`https://www.jma.go.jp/bosai/warning/data/r8/${p[1]}.json`);
+    if(p!==pref||a!==area)return;
+    if(!Array.isArray(d))throw new Error("format");
+    const codes=new Set();let matched=0;
+    d.forEach(rep=>(rep.warning?.class10Items||[]).forEach(it=>{
+      if(a&&it.areaCode!==a)return;
+      matched++;
+      (it.kinds||[]).forEach(k=>{if(k.code&&!/解除|なし/.test(k.status||""))codes.add(k.code)});
+    }));
+    if(!matched)throw new Error("area");
+    const list=[...codes].map(c=>W[c]||["その他の情報("+c+")",3]).sort((x,y)=>y[1]-x[1]);
+    $("warn").replaceChildren(...(list.length?list.map(([n,l])=>el("span",n,"tag l"+l)):[el("div","発表中の警報・注意報はありません")]));
+    stamps.warn=hm(new Date());$("dstamp").textContent=stamps.warn+" 確認";
+  }catch{
+    const msg=el("div",stamps.warn?`警報を取得できません(表示は${stamps.warn}時点)`:"警報を取得できません。気象庁サイトで確認してください","err");
+    if(stamps.warn){$("warn").querySelector(".err")?.remove();$("warn").prepend(msg)}else $("warn").replaceChildren(msg);
+  }
+}
+
+const SCALE={10:"1",20:"2",30:"3",40:"4",45:"5弱",46:"5弱以上",50:"5強",55:"6弱",60:"6強",70:"7"};
+const jst=s=>new Date(s.replace(/\//g,"-").replace(" ","T").slice(0,19)+"+09:00");
+async function quakes(){
+  try{
+    const d=await getJSON("https://api.p2pquake.net/v2/history?codes=551&limit=20");
+    const seen=new Set(),items=[];
+    for(const q of d){
+      const e=q.earthquake;
+      if(!e||seen.has(e.time)||!e.hypocenter?.name)continue;
+      seen.add(e.time);
+      const li=el("li"),m=e.hypocenter.magnitude;
+      li.append(el("time",e.time.slice(5,16)),document.createTextNode(`${e.hypocenter.name} 最大震度${SCALE[e.maxScale]||"不明"}${m>=0?" M"+m:""}`));
+      items.push(li);if(items.length===3)break;
+    }
+    $("quake").replaceChildren(...items);
+  }catch{$("quake").replaceChildren(el("li","地震情報を取得できません","err"))}
+}
+async function tsunami(){
+  try{
+    const [t]=await getJSON("https://api.p2pquake.net/v2/history?codes=552&limit=1");
+    const G={MajorWarning:["大津波警報",5],Warning:["津波警報",4],Watch:["津波注意報",3],Unknown:["津波情報",3]};
+    if(t&&!t.cancelled&&Date.now()-jst(t.issue.time)<48*3600e3&&t.areas?.length){
+      $("tsunami").replaceChildren(...t.areas.map(a=>{const g=G[a.grade]||G.Unknown;return el("span",g[0]+" "+a.name,"tag l"+g[1])}));
+    }else $("tsunami").replaceChildren();
+  }catch{$("tsunami").replaceChildren(el("div","津波情報を取得できません","err"))}
+}
+
+async function news(){
+  try{
+    const d=await getJSON("https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent("https://news.web.nhk/n-data/conf/na/rss/cat0.xml"));
+    if(d.status!=="ok")throw new Error(d.message);
+    $("nlist").replaceChildren(...[...d.items].sort((a,b)=>b.pubDate.localeCompare(a.pubDate)).slice(0,10).map(i=>{
+      const li=el("li");
+      // rss2json の pubDate は UTC
+      const t=new Date(i.pubDate.replace(" ","T")+"Z");
+      li.append(el("time",isNaN(t)?"":t.toLocaleDateString("en-CA",{day:"2-digit",timeZone:"Asia/Tokyo"}).padStart(2,"0")+"日 "+hm(t)),document.createTextNode(i.title));return li;
+    }));
+    $("nerr").replaceChildren();$("nstamp").textContent=hm(new Date())+" 更新";
+  }catch{$("nerr").replaceChildren(el("div","ニュースを取得できません(自動で再試行)","err"))}
+}
+
+async function battery(){
+  if(!navigator.getBattery){
+    $("bnote").textContent="残量は右上で確認";return;
+  }
+  const b=await navigator.getBattery();
+  const show=()=>{
+    const n=Math.round(b.level*100);$("level").textContent=n+"%";
+    $("arc").setAttribute("stroke-dasharray",n+" 100");$("arc").setAttribute("visibility",n?"visible":"hidden");
+    $("arc").style.stroke=n<=20&&!b.charging?"#ff453a":"#30d158";
+    $("bolt").setAttribute("visibility",b.charging?"visible":"hidden");
+  };
+  ["levelchange","chargingchange"].forEach(e=>b.addEventListener(e,show));show();
+}
+
+// 画面の自動消灯を防ぐ(対応している場合)
+let lock=null;
+async function wake(){
+  if(document.visibilityState!=="visible"||(lock&&!lock.released))return;
+  try{lock=await navigator.wakeLock?.request("screen")}catch{}
+}
+document.addEventListener("click",wake);
+
+async function fillAreas(){
+  const sel=$("area");
+  try{
+    const d=await getJSON("https://www.jma.go.jp/bosai/common/const/area.json");
+    const codes=d.offices[pref[1]].children;
+    sel.replaceChildren(...codes.map(c=>new Option(d.class10s[c].name,c)));
+    if(!codes.includes(area)){area=codes[0];store.set("area",area)}
+    sel.value=area;
+  }catch{area="";sel.replaceChildren(new Option("県内すべて",""))}
+}
+$("pref").replaceChildren(...P.map(p=>new Option(p[0],p[1])));
+$("pref").value=pref[1];
+$("pref").onchange=async e=>{
+  pref=P.find(p=>p[1]===e.target.value);area="";store.set("pref",pref[1]);
+  delete stamps.warn;$("warn").textContent="読み込み中…";$("wbody").textContent="読み込み中…";$("dstamp").textContent="";
+  weather();await fillAreas();warnings();
+};
+$("area").onchange=e=>{area=e.target.value;store.set("area",area);delete stamps.warn;$("warn").textContent="読み込み中…";warnings()};
+$("preview").replaceChildren(new Option("自動(今の天気)",""),...Object.entries(SCENES).map(([k,v])=>new Option(v[0],k)));
+if(!SCENES[preview])preview="";
+$("preview").value=preview;
+$("preview").onchange=e=>{preview=e.target.value;store.set("mode",preview);paint()};
+$("reset").onclick=()=>{custom={};store.set("colors","{}");colorRows();paint()};
+$("open").onclick=()=>{colorRows();$("dlg").showModal()};
+$("close").onclick=()=>$("dlg").close();
+$("dlg").onclose=()=>{preview=$("preview").value;paint()};
+paint();renderWeather();
+
+tick();setInterval(tick,250);
+battery();wake();
+fillAreas().then(warnings);
+weather();news();quakes();tsunami();
+setInterval(weather,15*60e3);setInterval(news,30*60e3);
+setInterval(warnings,3*60e3);setInterval(quakes,60e3);setInterval(tsunami,60e3);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){wake();tick();weather();news();warnings();quakes();tsunami()}});
+</script>
+</body>
+</html>
